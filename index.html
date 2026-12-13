@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#173b31">
+  <meta name="description" content="2027 Hudson Valley Disc Golf Passport. Explore 36 courses across four New York regions, visit 5 participating stores, and earn up to 200 points.">
+  <title>2027 Hudson Valley Disc Golf Passport — Interactive Map</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <style>
+    :root{--ink:#19372d;--cream:#fff7e5;--gold:#ecc876;--paper:#fcf3de;--line:#ddcfac;--muted:#65736a;--north:#356aaf;--central:#c16a24;--west:#37734e;--south:#bc4940}
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:#112c25}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    #layout{display:grid;grid-template-columns:minmax(325px,395px) minmax(0,1fr);height:100dvh;min-height:550px}
+    #sidebar{overflow:auto;overscroll-behavior:contain;background:var(--paper);border-right:4px solid #173b31;z-index:800;scrollbar-color:#baa57a transparent}
+    .brand{background:#183e32;color:white;margin:14px 14px 11px;padding:22px 14px 17px;border:2px solid var(--gold);border-radius:15px;text-align:center;box-shadow:0 4px 18px #0002}
+    .kicker{text-transform:uppercase;color:#d9c58e;letter-spacing:.24em;font-size:11px;font-weight:900;margin-bottom:7px}
+    .brand h1{font:900 clamp(26px,3vw,35px)/.99 Georgia,'Times New Roman',serif;letter-spacing:.015em;margin:0;text-transform:uppercase}
+    .brand .year{font:900 22px Georgia,serif;color:var(--gold);letter-spacing:.08em;margin-top:8px}
+    .brand p{color:#f5e8c8;font-size:12px;margin:8px 0 0}
+    .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 14px}
+    .stat{background:#fffdfa;border:1px solid #d5bf8e;text-align:center;padding:12px 6px 11px;border-radius:11px}
+    .stat strong{font:900 28px Georgia,serif;display:block;line-height:1.05}
+    .stat span{font-size:11px;text-transform:uppercase;font-weight:800;letter-spacing:.045em;color:#57685d}
+    .section{background:#fffdf7;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:12px 14px;box-shadow:0 2px 9px #1233}
+    .section h2{margin:0;padding:10px 13px;background:var(--ink);color:#fff;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:900}
+    .section-inner{padding:11px 12px}
+    .score-line{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 1px;border-bottom:1px solid #eee5d4}
+    .score-line:last-child{border-bottom:0}
+    .score-line .left{font-weight:750;font-size:12px;line-height:1.25}
+    .score-line .left small{display:block;font-weight:500;color:var(--muted);font-size:11px;margin-top:2px}
+    .score-line .points{font:800 17px Georgia,serif;white-space:nowrap}
+    .scoring-total{background:#f1e4c5;border:1px solid #d1b36f;border-radius:9px;padding:11px;margin-top:11px;display:flex;align-items:center;justify-content:space-between}
+    .scoring-total b{font-size:12px}
+    .scoring-total strong{font:900 25px Georgia,serif}
+    .capnote{margin:9px 1px 0;font-size:11px;line-height:1.55;color:#56655a}
+    .quests{display:grid;gap:8px}
+    .quest{padding:10px 11px;border-radius:10px;background:#f9f2e2;border:1px solid #e3d2ab}
+    .quest .qhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .quest b{font:800 14px Georgia,serif}
+    .quest .qpts{background:#214b3b;color:#f9d888;border-radius:999px;padding:3px 8px;font-weight:900;font-size:11px;white-space:nowrap}
+    .quest em{font-size:12px;color:#626450;display:block;margin-top:5px;line-height:1.35}
+    .quest-note{font-size:11px;color:#65736a;margin:8px 2px 1px;line-height:1.4}
+    .filter-bar{display:flex;gap:6px;flex-wrap:wrap}
+    .region-filter{display:inline-flex;align-items:center;gap:6px;padding:8px 9px;border-radius:8px;background:#fff;border:1px solid #cdbb92;font-size:12px;font-weight:850;cursor:pointer;user-select:none}
+    .region-filter input{margin:0;accent-color:#264c3d}
+    .filter-dot{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:0 0 0 1px #ddd}
+    .search-wrap{display:flex;align-items:center;gap:7px;margin-top:10px}
+    #search{width:100%;min-width:0;border:1.5px solid #af9870;background:white;border-radius:9px;padding:10px;font-size:14px;color:#1a392f}
+    #search:focus{outline:2px solid #6c9e82;outline-offset:1px}
+    .btn{border:1px solid #9d8a63;background:#f0e7d4;color:var(--ink);border-radius:8px;padding:9px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+    .btn:hover,.btn:focus-visible{background:#e5d2aa}
+    .results{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#52675b;margin:9px 1px 0}
+    .region-block{border:1px solid #e3d7ba;border-radius:10px;overflow:hidden;margin:0 0 10px;background:#fff}
+    .region-heading{display:flex;justify-content:space-between;align-items:center;gap:5px;color:#fff;padding:9px 10px;font-weight:900;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+    .region-heading small{font-weight:800;font-size:10px;letter-spacing:0;text-transform:none}
+    .place{width:100%;text-align:left;background:white;border:0;border-bottom:1px solid #f0e8d9;display:flex;align-items:center;gap:9px;padding:8px 9px;min-height:43px;color:#19372d}
+    .place:last-child{border-bottom:0}
+    .place:hover,.place:focus-visible{background:#fff0c8;outline:0}
+    .place .place-text{flex:1;min-width:0}
+    .place .place-name{font-size:12px;font-weight:800;line-height:1.25}
+    .place .place-sub{font-size:10px;font-weight:700;letter-spacing:.01em;color:#738073;margin-top:2px}
+    .iconnum{width:27px;height:27px;min-width:27px;border-radius:50%;display:grid;place-items:center;border:2px solid #fff;color:#fff;font-size:11px;font-weight:900;box-shadow:0 0 0 1px #d3d5ca,0 2px 5px #0002}
+    .iconstore{background:#142a25!important;color:#efcd70;font-size:17px}
+    .map-area{position:relative;min-height:0;min-width:0;background:#d4dfd2}
+    #map{height:100%;width:100%}
+    .map-title{position:absolute;z-index:500;top:14px;left:50%;transform:translateX(-50%);pointer-events:none;background:#173b31ed;border:2px solid #e6bd68;color:#fff;padding:10px 16px;border-radius:999px;box-shadow:0 3px 12px #1236;white-space:nowrap;text-align:center;text-transform:uppercase;letter-spacing:.07em;font-size:12px;font-weight:900}
+    .map-tools{position:absolute;z-index:500;right:12px;bottom:26px;display:flex;flex-direction:column;gap:8px}
+    .map-tools .btn{box-shadow:0 2px 8px #1233;background:#fffdf8}
+    .map-number{height:32px;min-width:32px;padding:0 5px;border-radius:99px;border:2.5px solid white;display:grid;place-items:center;color:white;font-size:12px;font-weight:950;box-shadow:0 2px 7px #0008;line-height:1}
+    .map-store{height:31px;width:31px;border:2.5px solid #fff;background:#17352a;color:#f3cc67;border-radius:50%;display:grid;place-items:center;font-size:20px;box-shadow:0 2px 7px #0008}
+    .leaflet-popup-content-wrapper{border-radius:12px}
+    .popup{min-width:190px}
+    .popup h3{font:900 17px Georgia,serif;margin:3px 0 9px;line-height:1.16}
+    .popup .tag{display:inline-flex;border-radius:999px;color:white;font-size:11px;font-weight:900;padding:4px 9px;margin-bottom:10px}
+    .popup p{margin:4px 0;font-size:12px;color:#455a4e}
+    .popup a{display:inline-block;margin-top:10px;background:#1a4b37;color:#fff;text-decoration:none;font-size:12px;font-weight:850;padding:8px 11px;border-radius:8px}
+    .popup a:hover{text-decoration:underline}
+    .foot{font-size:10px;line-height:1.5;color:#59675f;padding:3px 17px 18px}
+    #error{position:absolute;z-index:650;inset:18%;background:#fff8df;border:2px solid #c39a46;border-radius:15px;padding:20px;display:none;align-items:center;justify-content:center;flex-direction:column;max-height:200px;color:#222;text-align:center}
+    @media(max-width:960px){
+      #layout{height:auto;min-height:100dvh;display:flex;flex-direction:column}
+      #sidebar{order:2;width:100%;border-right:0;overflow:visible}
+      .map-area{order:1;height:55dvh;min-height:360px;flex:none}
+      .map-title{font-size:10px;padding:8px 12px;max-width:80%;white-space:normal;border-radius:11px}
+      .brand{margin-top:16px}
+      .section{margin:10px 14px}
+      .map-tools{bottom:24px}
+    }
+    @media(min-width:961px) and (max-width:1180px){#layout{grid-template-columns:330px minmax(0,1fr)}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+<div id="layout">
+  <aside id="sidebar" aria-label="Passport locations and scoring">
+    <header class="brand"><div class="kicker">Explore the Hudson Valley</div><h1>Disc Golf<br>Passport</h1><div class="year">2027</div><p id="brand-summary">Explore four regions and earn up to 200 points.</p></header>
+    <section class="stats" aria-label="Passport statistics"><div class="stat"><strong id="total-courses">36</strong><span>Courses</span></div><div class="stat"><strong id="total-stores">5</strong><span>Stores</span></div><div class="stat"><strong id="total-points">200</strong><span>Max Points</span></div></section>
+    <section class="section" aria-labelledby="scoring-heading"><h2 id="scoring-heading">2027 Scoring</h2><div class="section-inner" id="scoring-body"></div></section>
+    <section class="section" aria-labelledby="quest-heading"><h2 id="quest-heading">Five Hidden Quests · 50 Points</h2><div class="section-inner"><div class="quests" id="quests"></div><div class="quest-note">Names and clues only. Unlock requirements remain secret until revealed.</div></div></section>
+    <section class="section" aria-labelledby="filter-heading"><h2 id="filter-heading">Explore &amp; Filter</h2><div class="section-inner"><div class="filter-bar" id="filters"></div><div class="search-wrap"><input id="search" type="search" placeholder="Search courses or stores" aria-label="Search locations"><button class="btn" id="clear-search" type="button">Clear</button></div><div class="results"><span id="shown-count" aria-live="polite">41 locations shown</span><button class="btn" id="show-all" type="button">Show all</button></div></div></section>
+    <section class="section" aria-labelledby="locations-heading"><h2 id="locations-heading">Passport Locations</h2><div class="section-inner" id="region-lists"></div></section>
+    <footer class="foot">Course and store pins are placed at the coordinates in the supplied 2027 Google My Maps KML. Numbers follow the KML course order; ★ indicates a store. OpenStreetMap tiles require an internet connection. No hidden quest requirements or private-course location are published here.</footer>
+  </aside>
+  <main class="map-area" aria-label="Interactive map of Hudson Valley passport locations">
+    <div class="map-title">Hudson Valley Disc Golf Passport · 2027</div>
+    <div id="map" role="application" aria-label="Leaflet map displaying 36 passport courses and 5 stores"></div>
+    <div class="map-tools"><button class="btn" id="reset-map" type="button">↗ Fit all locations</button></div>
+    <div id="error"><b>Map tiles or library unavailable.</b><p>Please check your connection and reload. The location list and scoring are still available below.</p></div>
+  </main>
+</div>
+<noscript><p style="color:white;padding:1rem">Enable JavaScript to use the interactive passport map.</p></noscript>
+<script>
+  // Generated from Passport Courses(1).kml. Winding Hills Park is course #36.
+  const LOCATIONS = [{"id":"course-1","number":1,"name":"Portal Pines","region":"North","type":"Course","points":1,"lat":43.4301666666667,"lon":-73.8696666666667},{"id":"course-2","number":2,"name":"Cary Hill DGC","region":"North","type":"Course","points":1,"lat":43.1744444444444,"lon":-73.3393055555556},{"id":"course-3","number":3,"name":"The Legend","region":"North","type":"Course","points":1,"lat":43.4760764,"lon":-73.816914},{"id":"course-4","number":4,"name":"Moreau Rec DGC","region":"North","type":"Course","points":1,"lat":43.2721625,"lon":-73.6282031},{"id":"course-5","number":5,"name":"Jenkinsville DGC","region":"North","type":"Course","points":1,"lat":43.3855375,"lon":-73.6214531},{"id":"course-6","number":6,"name":"Wild West Ranch","region":"North","type":"Course","points":1,"lat":43.3909187,"lon":-73.7013092},{"id":"course-7","number":7,"name":"Crandall Park Disc Golf Course","region":"North","type":"Course","points":1,"lat":43.3218929,"lon":-73.6624396},{"id":"course-8","number":8,"name":"Christ the King","region":"North","type":"Course","points":1,"lat":43.0727928,"lon":-73.5018422},{"id":"course-9","number":9,"name":"Wild West Ridge","region":"North","type":"Course","points":1,"lat":43.3919166666667,"lon":-73.7003611111111},{"id":"store-common-roots-store","number":null,"name":"Common Roots Store","region":"North","type":"Store","points":2,"lat":43.2952392,"lon":-73.6365465},{"id":"course-10","number":10,"name":"Saratoga Spa Disc Golf Course","region":"Central","type":"Course","points":1,"lat":43.046648,"lon":-73.8080648},{"id":"course-11","number":11,"name":"Shenantaha Creek Disc Golf Course","region":"Central","type":"Course","points":1,"lat":42.9638939,"lon":-73.8244214},{"id":"course-12","number":12,"name":"Central Park Disc Golf Course","region":"Central","type":"Course","points":1,"lat":42.8019309,"lon":-73.9098094},{"id":"course-13","number":13,"name":"Prospect Park Disc Golf Course","region":"Central","type":"Course","points":1,"lat":42.7246397,"lon":-73.6824948},{"id":"course-14","number":14,"name":"Colonial Acres Park Disc Golf Course","region":"Central","type":"Course","points":1,"lat":42.6052338,"lon":-73.8065684},{"id":"course-15","number":15,"name":"Stonykill Disc Golf Course","region":"Central","type":"Course","points":1,"lat":42.3845523,"lon":-73.5644347},{"id":"course-16","number":16,"name":"White Elephant DGC at CSD","region":"Central","type":"Course","points":1,"lat":42.3526111111111,"lon":-73.8110277777778},{"id":"course-17","number":17,"name":"Joralemon Park Disc Golf Course","region":"Central","type":"Course","points":1,"lat":42.4734196,"lon":-73.8675039},{"id":"course-18","number":18,"name":"Old Kinderhook Disc Golf Course","region":"Central","type":"Course","points":1,"lat":42.4337149,"lon":-73.6699971},{"id":"store-new-york-disc-golf-supply","number":null,"name":"New York Disc Golf Supply","region":"Central","type":"Store","points":2,"lat":42.7297537,"lon":-73.6941688},{"id":"course-19","number":19,"name":"Hyzer Creek Disc Golf Course","region":"West","type":"Course","points":1,"lat":43.0959664,"lon":-74.0363771},{"id":"course-20","number":20,"name":"John Boyd Thacher State Park: Disc Golf Course","region":"West","type":"Course","points":1,"lat":42.6581189,"lon":-74.0186554},{"id":"course-21","number":21,"name":"Stephen P Wallace Park DGC","region":"West","type":"Course","points":1,"lat":42.6395878,"lon":-73.9288537},{"id":"course-22","number":22,"name":"Dove Creek Disc Golf Course at Sassafras Hollow","region":"West","type":"Course","points":1,"lat":42.9555732,"lon":-74.2062877},{"id":"course-23","number":23,"name":"Burbine Memorial Forest Disc Golf Course","region":"West","type":"Course","points":1,"lat":42.8193983,"lon":-74.3774413},{"id":"course-24","number":24,"name":"Mine Kill State Park","region":"West","type":"Course","points":1,"lat":42.4345905,"lon":-74.4635222},{"id":"course-25","number":25,"name":"Indian Meadows Park","region":"West","type":"Course","points":1,"lat":42.8878352,"lon":-73.9375971},{"id":"course-26","number":26,"name":"Shafer Park DCG","region":"West","type":"Course","points":1,"lat":42.7421288,"lon":-74.1746074},{"id":"course-27","number":27,"name":"Greenville Disc Golf Course","region":"West","type":"Course","points":1,"lat":42.4224166666667,"lon":-74.0260555555556},{"id":"store-adk-discs","number":null,"name":"ADK Discs","region":"West","type":"Store","points":2,"lat":43.0204224,"lon":-74.36151},{"id":"course-28","number":28,"name":"Wilcox Memorial Park","region":"South","type":"Course","points":1,"lat":41.9536796,"lon":-73.7273972},{"id":"course-29","number":29,"name":"Gunks Disc Golf","region":"South","type":"Course","points":1,"lat":41.6792907,"lon":-74.1565856},{"id":"course-30","number":30,"name":"Beacon Glades","region":"South","type":"Course","points":1,"lat":41.4884691,"lon":-73.9657503},{"id":"course-31","number":31,"name":"FDR State Park Disc Golf Course","region":"South","type":"Course","points":1,"lat":41.2838704,"lon":-73.8166035},{"id":"course-32","number":32,"name":"Warwick Town Park Disc Golf Course","region":"South","type":"Course","points":1,"lat":41.2967323,"lon":-74.388173},{"id":"course-33","number":33,"name":"Oasis","region":"South","type":"Course","points":1,"lat":41.2952676,"lon":-74.393554},{"id":"course-34","number":34,"name":"Leonard Park","region":"South","type":"Course","points":1,"lat":41.193589,"lon":-73.7231612},{"id":"course-35","number":35,"name":"Riverside Park Disc Golf Course","region":"South","type":"Course","points":1,"lat":41.3700504,"lon":-74.6905123},{"id":"course-36","number":36,"name":"Winding Hills Park","region":"South","type":"Course","points":1,"lat":41.5375277777778,"lon":-74.2756944444444},{"id":"store-fence-road-farm-brewery-llc-store-at-oasis","number":null,"name":"Fence Road Farm Brewery LLC STORE AT OASIS","region":"South","type":"Store","points":2,"lat":41.2952627,"lon":-74.3935068},{"id":"store-sports-barn-yorktown","number":null,"name":"Sports Barn Yorktown","region":"South","type":"Store","points":2,"lat":41.2947381,"lon":-73.8110452}];
+  const CONFIG = {"coursePoint":1,"storePoint":2,"volunteerWorkdayPoints":5,"volunteerCap":20,"regionBonus":10,"grandSlam":25,"storeChampion":10,"communitySteward":10,"hiddenQuests":[{"name":"The Four Winds","points":5,"tagline":"Some journeys take you farther than you ever expected."},{"name":"Road Less Traveled","points":5,"tagline":"The best stories aren't always found on the beaten path."},{"name":"The Spine","points":10,"tagline":"The road ahead holds more than meets the eye."},{"name":"The Mosaic","points":10,"tagline":"Every place is part of a bigger picture."},{"name":"The Founder’s Invitation","points":20,"tagline":"The greatest destinations aren't always on the map."}],"scoreCap":200,"passportYear":2027};
+  const REGION_ORDER = ["North", "Central", "West", "South"];
+  const COLORS = {North:"#356aaf",Central:"#c16a24",West:"#37734e",South:"#bc4940"};
+  const counts = {courses:LOCATIONS.filter(l=>l.type==='Course').length,stores:LOCATIONS.filter(l=>l.type==='Store').length};
+  const hiddenTotal = CONFIG.hiddenQuests.reduce((sum,q)=>sum+q.points,0);
+  const rawMax = counts.courses*CONFIG.coursePoint+counts.stores*CONFIG.storePoint+CONFIG.volunteerCap
+    +REGION_ORDER.length*CONFIG.regionBonus+CONFIG.grandSlam+CONFIG.storeChampion+CONFIG.communitySteward+hiddenTotal;
+  let map=null, layers={}, markerById={}, allBounds=[], chosenRegions=new Set(REGION_ORDER);
+
+  function elt(tag, className, txt){const e=document.createElement(tag);if(className)e.className=className;if(txt!==undefined)e.textContent=txt;return e}
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function plural(n,s){return n+' '+s+(n===1?'':'s')}
+  function addScoreRow(where,title,detail,pts){const row=elt('div','score-line');const a=elt('span','left',title);if(detail){a.appendChild(elt('small','',detail))}const b=elt('span','points',pts);row.append(a,b);where.appendChild(row)}
+  function renderScoring(){
+    document.getElementById('brand-summary').textContent=plural(counts.courses,'course')+' · '+plural(counts.stores,'store')+' · 4 regions';
+    document.getElementById('total-courses').textContent=counts.courses;
+    document.getElementById('total-stores').textContent=counts.stores;
+    document.getElementById('total-points').textContent=CONFIG.scoreCap;
+    const s=document.getElementById('scoring-body');s.replaceChildren();
+    addScoreRow(s,'Play a passport course',counts.courses+' courses × 1 point; once per course',String(counts.courses));
+    addScoreRow(s,'Visit a passport store',counts.stores+' stores × 2 points; once per store',String(counts.stores*2));
+    addScoreRow(s,'Volunteer workdays','5 points each; up to 4 workdays',String(CONFIG.volunteerCap));
+    addScoreRow(s,'Region completions','4 regions × 10 points',String(REGION_ORDER.length*CONFIG.regionBonus));
+    addScoreRow(s,'Grand Slam','Complete all four regions',String(CONFIG.grandSlam));
+    addScoreRow(s,'Local Business Champion','Visit all '+counts.stores+' stores',String(CONFIG.storeChampion));
+    addScoreRow(s,'Community Steward','Reach the volunteer point cap',String(CONFIG.communitySteward));
+    addScoreRow(s,'Hidden quest achievements','Five quests, including The Founder’s Invitation',String(hiddenTotal));
+    const total=elt('div','scoring-total');const label=elt('b','','2027 Maximum Score');const val=elt('strong','',String(CONFIG.scoreCap));total.append(label,val);s.appendChild(total);
+    const p=elt('p','capnote',rawMax+' points are available across all categories, but the official score is capped at '+CONFIG.scoreCap+'. All course, store, bonus and hidden-quest values remain unchanged.');s.appendChild(p);
+  }
+  function renderQuests(){
+    const box=document.getElementById('quests');box.replaceChildren();
+    CONFIG.hiddenQuests.forEach(q=>{
+      const card=elt('article','quest'),head=elt('div','qhead');
+      head.append(elt('b','',q.name),elt('span','qpts','+'+q.points+' pts'));
+      card.append(head,elt('em','',`“${q.tagline}”`));box.appendChild(card)
+    })
+  }
+  function makeIcon(loc){
+    const html=loc.type==='Store'?'<'+'div class="map-store">★</div>':'<'+'div class="map-number" style="background:'+COLORS[loc.region]+'">'+loc.number+'</div>';
+    return L.divIcon({html,className:'',iconSize:[34,34],iconAnchor:[17,17],popupAnchor:[0,-17]});
+  }
+  function popupHtml(loc){
+    const uri='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(loc.lat+','+loc.lon);
+    return '<div class="popup"><h3>'+escapeHtml(loc.name)+'</h3>'+
+      '<span class="tag" style="background:'+COLORS[loc.region]+'">'+loc.region+' Region</span>'+
+      '<p><b>'+loc.type+'</b> · '+loc.points+' point'+(loc.points===1?'':'s')+'</p>'+
+      '<p>Coordinates: '+loc.lat.toFixed(6)+', '+loc.lon.toFixed(6)+'</p>'+
+      '<a href="'+uri+'" target="_blank" rel="noopener noreferrer">Get directions ↗</a></div>';
+  }
+  function initMap(){
+    if(!window.L){document.getElementById('error').style.display='flex';return}
+    map=L.map('map',{zoomControl:true,preferCanvas:true});
+    const streets=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'});
+    const terrain=L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'&copy; OpenStreetMap contributors, SRTM | OpenTopoMap'});
+    streets.addTo(map);L.control.layers({'Street map':streets,'Terrain map':terrain},null,{position:'topright',collapsed:true}).addTo(map);
+    REGION_ORDER.forEach(r=>{layers[r]=L.layerGroup().addTo(map)});
+    LOCATIONS.forEach(loc=>{
+      const marker=L.marker([loc.lat,loc.lon],{icon:makeIcon(loc),title:loc.name,alt:loc.name});
+      marker.bindPopup(popupHtml(loc));marker.addTo(layers[loc.region]);markerById[loc.id]=marker;allBounds.push([loc.lat,loc.lon]);
+    });
+    fitAll();
+    document.getElementById('reset-map').addEventListener('click',fitAll);
+    applyFilters();
+  }
+  function fitAll(){if(map)map.fitBounds(allBounds,{padding:[42,42],maxZoom:11})}
+  function focusLoc(id){const loc=LOCATIONS.find(l=>l.id===id);if(!loc||!map)return;
+    if(!chosenRegions.has(loc.region)){chosenRegions.add(loc.region);const b=document.querySelector('input[data-region="'+loc.region+'"]');if(b)b.checked=true;applyFilters()}
+    map.setView([loc.lat,loc.lon],Math.max(map.getZoom(),13),{animate:true});markerById[id].openPopup();
+    if(window.innerWidth<=960)document.getElementById('map').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function renderFilters(){const root=document.getElementById('filters');root.replaceChildren();REGION_ORDER.forEach(r=>{
+    const label=elt('label','region-filter'),cb=elt('input');cb.type='checkbox';cb.checked=true;cb.dataset.region=r;cb.addEventListener('change',()=>{cb.checked?chosenRegions.add(r):chosenRegions.delete(r);applyFilters()});
+    const dot=elt('span','filter-dot');dot.style.background=COLORS[r];label.append(cb,dot,document.createTextNode(r));root.appendChild(label);
+  })}
+  function renderLists(){const root=document.getElementById('region-lists');root.replaceChildren();REGION_ORDER.forEach(r=>{
+    const locs=LOCATIONS.filter(l=>l.region===r),c=locs.filter(l=>l.type==='Course').length,s=locs.filter(l=>l.type==='Store').length;
+    const box=elt('div','region-block');box.dataset.regionBlock=r;
+    const h=elt('div','region-heading');h.style.background=COLORS[r];h.append(elt('span','',r),elt('small','',c+' courses · '+s+' '+(s===1?'store':'stores')));box.appendChild(h);
+    locs.forEach(loc=>{
+      const row=elt('button','place');row.type='button';row.dataset.region=loc.region;row.dataset.name=loc.name.toLowerCase();row.dataset.locId=loc.id;
+      const badge=elt('span','iconnum'+(loc.type==='Store'?' iconstore':''),loc.type==='Store'?'★':String(loc.number));badge.style.background=COLORS[loc.region];
+      const detail=elt('span','place-text');detail.append(elt('div','place-name',loc.name),elt('div','place-sub',loc.type+' · '+loc.points+' '+(loc.points===1?'point':'points')));
+      row.append(badge,detail);row.addEventListener('click',()=>focusLoc(loc.id));box.appendChild(row);
+    });root.appendChild(box);
+  })}
+  function applyFilters(){
+    const query=document.getElementById('search').value.trim().toLowerCase();let shown=0;
+    REGION_ORDER.forEach(r=>{
+      const enabled=chosenRegions.has(r);
+      if(map){if(enabled&&!map.hasLayer(layers[r]))layers[r].addTo(map);else if(!enabled&&map.hasLayer(layers[r]))map.removeLayer(layers[r])}
+      const section=document.querySelector('[data-region-block="'+r+'"]');let sectionShown=0;
+      section.querySelectorAll('button.place').forEach(row=>{const ok=enabled&&row.dataset.name.includes(query);row.hidden=!ok;row.style.display=ok?'flex':'none';if(ok){shown++;sectionShown++}});
+      section.style.display=sectionShown?'':'none';
+      if(map){LOCATIONS.filter(l=>l.region===r).forEach(loc=>{
+        const marker=markerById[loc.id],matches=enabled&&loc.name.toLowerCase().includes(query);
+        if(matches){if(!layers[r].hasLayer(marker))layers[r].addLayer(marker)}else{if(layers[r].hasLayer(marker))layers[r].removeLayer(marker)}
+      })}
+    });
+    document.getElementById('shown-count').textContent=shown+' of '+LOCATIONS.length+' locations shown';
+  }
+  document.addEventListener('DOMContentLoaded',()=>{
+    renderScoring();renderQuests();renderFilters();renderLists();
+    document.getElementById('search').addEventListener('input',applyFilters);
+    document.getElementById('clear-search').addEventListener('click',()=>{document.getElementById('search').value='';applyFilters();document.getElementById('search').focus()});
+    document.getElementById('show-all').addEventListener('click',()=>{chosenRegions=new Set(REGION_ORDER);document.querySelectorAll('#filters input').forEach(e=>e.checked=true);document.getElementById('search').value='';applyFilters();fitAll()});
+    if(document.readyState==='complete'){initMap()}else{window.addEventListener('load',initMap,{once:true})}
+  });
+</script>
+</body>
+</html>
